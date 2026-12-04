@@ -2,11 +2,25 @@ import {api,wireVoice} from './voice.js';
 const $=id=>document.getElementById(id);
 const form=$('comparison');
 let study,running=false;
+function updateControls() {
+  for (const control of form.querySelectorAll('button, textarea, input')) {
+    const liveOnly = control.value==='live' && control.matches('button') || control.name==='token';
+    control.disabled = running || !study || (liveOnly && !study.liveConfigured);
+  }
+}
 function el(tag,text) {const n=document.createElement(tag);n.textContent=text;return n;}
-function restore() {if(study) for(const version of ['original','rewrite']) form.elements[version].value=study[version];}
-function render(result) {
+function clearResults() {
   $('score').replaceChildren();
   $('rows').replaceChildren();
+}
+function restore() {
+  if (!study || running) return;
+  for(const version of ['original','rewrite']) form.elements[version].value=study[version];
+  clearResults();
+  $('feedback').textContent='Sample notices restored. Replay to see their scores.';
+}
+function render(result) {
+  clearResults();
   const sum=version=>result.rows.reduce((total,row)=>total+row[version].score,0);
   $('score').append(el('strong',sum('original')+' → '+sum('rewrite')+' expected answers matched out of '+result.rows.length*3));
   $('score').append(el('p',result.mode==='sample' ? 'Sample replay · Predetermined responses, no model run' : 'Expected Parrot · Synthetic respondents, not human research'));
@@ -30,24 +44,39 @@ function render(result) {
   }
 }
 $('restore').addEventListener('click',restore);
+form.addEventListener('input',event=>{
+  if (!event.target.matches('textarea') || running) return;
+  clearResults();
+  $('feedback').textContent='Notice changed. Run a new comparison.';
+});
 form.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(running) return;
+  if(running || !study) return;
   const mode=event.submitter?.value || 'sample';
   const {original,rewrite,token}=Object.fromEntries(new FormData(form));
   running=true;
-  for(const button of form.querySelectorAll('button')) button.disabled=true;
+  clearResults();
+  updateControls();
   $('feedback').textContent=mode==='live'?'Evaluating six version/scenario pairs…':'Loading sample comparison…';
   try{
     const result=await api('run',{mode,original,rewrite},{'x-run-token':token});
     if(result.error){$('feedback').textContent=result.error;return;}
     render(result);$('feedback').textContent='Comparison complete.';
   }catch{$('feedback').textContent='Could not reach the evaluation server.';}
-  finally{running=false;for(const button of form.querySelectorAll('button')) button.disabled=false;}
+  finally{running=false;updateControls();}
 });
 wireVoice({read_revised_notice:()=>{
   const notice=form.elements.rewrite.value.trim();
   return notice?{ok:true,notice}:{ok:false,error:'No revised notice entered.'};
 }});
-api('study').then(data=>{study=data;restore();$('feedback').textContent=data.liveConfigured?'Run a sample replay or a live comparison.':'Sample replay is ready. Configure Expected Parrot to run live.';})
+updateControls();
+api('study').then(data=>{
+  if (typeof data.original!=='string' || typeof data.rewrite!=='string') throw new Error('Invalid study');
+  study=data;
+  restore();
+  updateControls();
+  $('feedback').textContent=data.liveConfigured
+    ? 'Run a sample replay or a live comparison.'
+    : 'Sample replay is ready. Configure Expected Parrot and a run token to run live.';
+})
 .catch(()=>{$('feedback').textContent='Could not load the sample study.';});

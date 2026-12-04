@@ -2,7 +2,9 @@
 
 Compare two versions of a fictional notice while holding three situations and the expected answers fixed. It shows differences in extracted actions, deadline dates, and exceptions, along with quoted evidence. Sample replay is deterministic and explicitly labelled. A live run uses synthetic respondents and cannot establish human comprehension.
 
-## Rehearse on a Mac
+## Run the local rehearsal
+
+Use Node.js 24 and npm. No provider accounts, credentials, or microphone are needed for the local rehearsal.
 
 ```sh
 npm ci
@@ -10,6 +12,10 @@ PORT=8081 npm run dev
 ```
 
 Open http://127.0.0.1:8081 and click **Replay sample**. The comparison shows 5/9 matches on the original and 9/9 on the revision, with the changed deadline and exception visible in the individual rows. Edit either notice to prepare a live run. Sample replay refuses edited drafts. Keep the examples fictional.
+
+## Check the local build
+
+`npm test` tests the application rules; `npm run test:smoke` builds the site, starts it on an ephemeral local port, and checks the browser assets and rehearsal API over HTTP. It does not call any providers.
 
 ## Enable live Expected Parrot evaluation
 

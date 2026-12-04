@@ -84,7 +84,7 @@ function authorized(req) {
   return expected.length>0 && expected.length===actual.length && timingSafeEqual(expected,actual);
 }
 export async function handle(req,path,body) {
-  if(req.method==='GET' && path==='/api/study') return [200,{...study,liveConfigured:Boolean(process.env.EXPECTED_PARROT_API_KEY)}];
+  if(req.method==='GET' && path==='/api/study') return [200,{...study,liveConfigured:Boolean(process.env.EXPECTED_PARROT_API_KEY && process.env.WINDOW_RUN_TOKEN)}];
   if(req.method!=='POST' || path!=='/api/run') return [404,{error:'Unknown operation.'}];
   const versions={original:typeof body.original==='string' ? body.original.trim() : '',rewrite:typeof body.rewrite==='string' ? body.rewrite.trim() : ''};
   if(Object.values(versions).some(value=>!value || value.length>3000)) return [400,{error:'Both notices must contain 1–3000 characters.'}];
